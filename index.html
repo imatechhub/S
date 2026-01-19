@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link-X | Elite Masking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Space Grotesk', sans-serif; background: #000; color: #fff; overflow: hidden; }
+        #canvas { position: fixed; top: 0; left: 0; z-index: -1; opacity: 0.6; }
+        .hero-glow { background: radial-gradient(circle at center, #22d3ee22 0%, transparent 70%); }
+        .input-glow:focus { box-shadow: 0 0 20px rgba(34, 211, 238, 0.3); border-color: #22d3ee; }
+        .shimmer-text { background: linear-gradient(to right, #22d3ee, #818cf8, #22d3ee); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 3s linear infinite; }
+        @keyframes shimmer { to { background-position: 200% center; } }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <canvas id="canvas"></canvas>
+
+    <div id="container" class="w-full max-w-2xl p-12 relative">
+        <div id="inputView" class="transition-all duration-700">
+            <h1 class="text-7xl font-bold mb-4 shimmer-text tracking-tighter">LINK-X</h1>
+            <p class="text-slate-400 mb-12 tracking-[0.2em] text-sm uppercase">Next-Gen Link Masking</p>
+
+            <div class="space-y-8">
+                <input type="url" id="urlInput" placeholder="DESTINATION URL" 
+                       class="w-full bg-transparent border-b border-slate-800 py-6 text-2xl outline-none transition-all input-glow text-cyan-400 placeholder:text-slate-900">
+
+                <div class="relative">
+                    <input type="text" id="customInput" placeholder="CUSTOM BRAND (e.g. www.good.com)" 
+                           class="w-full bg-transparent border-b border-slate-800 py-6 text-2xl outline-none transition-all input-glow text-white placeholder:text-slate-900 uppercase">
+                </div>
+
+                <button onclick="shorten()" id="btn" class="mt-10 group relative px-12 py-6 bg-white text-black font-bold text-xl overflow-hidden transition-all hover:bg-cyan-400">
+                    <span id="btnText">GENERATE MASK</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="successView" class="hidden opacity-0 transform translate-y-10 transition-all duration-1000 text-center">
+            <p class="text-cyan-400 font-bold tracking-[0.5em] mb-6 uppercase text-xs">Masking Complete</p>
+            <h2 id="maskedDisplay" class="text-7xl md:text-8xl font-bold text-white mb-12 tracking-tighter break-all"></h2>
+            
+            <div class="flex flex-col items-center gap-6">
+                <button onclick="copyMaskedLink()" class="px-12 py-5 border border-white text-white font-bold hover:bg-white hover:text-black transition-all rounded-full text-lg">
+                    COPY BRANDED LINK
+                </button>
+                <button onclick="location.reload()" class="text-slate-500 hover:text-white transition-all text-xs tracking-widest uppercase italic">Create Another</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- STARFIELD ---
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.onresize = resize; resize();
+        for(let i=0; i<200; i++) stars.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, s:Math.random()*1.5});
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = "#fff";
+            stars.forEach(s => { ctx.beginPath(); ctx.arc(s.x, s.y -= 0.2, s.s, 0, 7); ctx.fill(); if(s.y<0) s.y=canvas.height; });
+            requestAnimationFrame(draw);
+        }
+        draw();
+
+        // --- LOGIC ---
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxNhTTvCsdtUhYvRFBbqcIFD0hmgfvvSGcdRNZLM0puq-WnEGtK0WOmfPmTQLQzr5eB3Q/exec"; 
+
+        function shorten() {
+            const url = document.getElementById('urlInput').value;
+            const custom = document.getElementById('customInput').value;
+            if(!url) return;
+
+            document.getElementById('btnText').innerText = "MASKING...";
+            
+            const cb = 'mask_' + Date.now();
+            window[cb] = function(data) {
+                renderSuccess(data.code);
+                delete window[cb];
+            }
+            const script = document.createElement('script');
+            script.src = `${SCRIPT_URL}?url=${encodeURIComponent(url)}&custom=${encodeURIComponent(custom)}&callback=${cb}`;
+            document.body.appendChild(script);
+        }
+
+        function renderSuccess(code) {
+            document.getElementById('inputView').classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                document.getElementById('inputView').classList.add('hidden');
+                const success = document.getElementById('successView');
+                success.classList.remove('hidden');
+                
+                // SHOW ONLY THE CUSTOM NAME
+                document.getElementById('maskedDisplay').innerText = code;
+                
+                setTimeout(() => {
+                    success.classList.remove('opacity-0', 'translate-y-10');
+                }, 50);
+            }, 700);
+            
+            window.maskedLink = `${SCRIPT_URL}?id=${code}`;
+        }
+
+        function copyMaskedLink() {
+            navigator.clipboard.writeText(window.maskedLink);
+            alert("Copied! Link is hidden inside your custom brand.");
+        }
+    </script>
+</body>
+</html>
